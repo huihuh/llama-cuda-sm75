@@ -72,8 +72,10 @@ jobs:
           cp "$GITHUB_WORKSPACE/llama.cpp/build/bin/llama-server" "$OUT"/
           cp "$GITHUB_WORKSPACE"/llama.cpp/build/bin/*.so* "$OUT"/ 2>/dev/null || true
           for f in libcudart.so.12 libcublas.so.12 libcublasLt.so.12; do
-            find /usr/local/cuda -name "$f" -exec cp -a {} "$OUT"/ \; 2>/dev/null || true
+            find -L /usr/local/cuda -name "$f" -exec cp -a {} "$OUT"/ \; 2>/dev/null || true
           done
+          test -e "$OUT/libcudart.so.12" || { echo "::error::libcudart.so.12 was not bundled"; exit 1; }
+          test -e "$OUT/libcublas.so.12" || { echo "::error::libcublas.so.12 was not bundled"; exit 1; }
           ls -la "$OUT"
           tar czf "$GITHUB_WORKSPACE/artifacts/llama-sm75-cuda12.6.tar.gz" -C "$GITHUB_WORKSPACE/artifacts" llama-sm75
           ls -la "$GITHUB_WORKSPACE/artifacts"
