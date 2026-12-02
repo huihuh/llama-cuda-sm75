@@ -71,10 +71,13 @@ jobs:
           mkdir -p "$OUT"
           cp "$GITHUB_WORKSPACE/llama.cpp/build/bin/llama-server" "$OUT"/
           cp "$GITHUB_WORKSPACE"/llama.cpp/build/bin/*.so* "$OUT"/ 2>/dev/null || true
-          for f in libcudart.so.12 libcublas.so.12 libcublasLt.so.12; do
-            find -L /usr/local/cuda -name "$f" -exec cp -a {} "$OUT"/ \; 2>/dev/null || true
-          done
-          test -e "$OUT/libcudart.so.12" || { echo "::error::libcudart.so.12 was not bundled"; exit 1; }
+          # /usr/local/cuda is a symlink to cuda-12.x, so copy the versioned
+          # files plus their .so.12 symlinks instead of relying on `find -name`
+          # (with -L the link is resolved and no longer matches the bare name).
+          cp -a /usr/local/cuda/lib64/libcudart.so.12*   "$OUT"/ 2>/dev/null || true
+          cp -a /usr/local/cuda/lib64/libcublas.so.12*   "$OUT"/ 2>/dev/null || true
+          cp -a /usr/local/cuda/lib64/libcublasLt.so.12* "$OUT"/ 2>/dev/null || true
+          test -e "$OUT/libcudart.so.12" || { echo "::error::libcudart.so.12 was not bundled"; ls -la /usr/local/cuda/lib64 | head -40; exit 1; }
           test -e "$OUT/libcublas.so.12" || { echo "::error::libcublas.so.12 was not bundled"; exit 1; }
           ls -la "$OUT"
           tar czf "$GITHUB_WORKSPACE/artifacts/llama-sm75-cuda12.6.tar.gz" -C "$GITHUB_WORKSPACE/artifacts" llama-sm75
